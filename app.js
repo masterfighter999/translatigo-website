@@ -943,8 +943,20 @@
 
     async function tgCheckout(btn, planTier, isTrial = false) {
       btn.disabled = true;
+      btn.style.transform = 'none';
+      btn.style.pointerEvents = 'none';
       const original = btn.textContent;
-      btn.textContent = 'Loading…';
+      const loadingSteps = [
+        'Attaching offers...',
+        'Generating best deal...',
+        'Preparing checkout...',
+      ];
+      let stepIdx = 0;
+      btn.textContent = loadingSteps[stepIdx];
+      const stepTimer = setInterval(() => {
+        stepIdx = (stepIdx + 1) % loadingSteps.length;
+        btn.textContent = loadingSteps[stepIdx];
+      }, 1200);
       try {
         const isFreeTrial = (planTier === 'FREE' || isTrial);
         const payload = isFreeTrial
@@ -957,10 +969,14 @@
         });
         const data = await res.json();
         if (!res.ok || !data.checkoutUrl) throw new Error(data.error || 'checkout unavailable');
+        clearInterval(stepTimer);
         window.location.href = data.checkoutUrl;
       } catch (e) {
+        clearInterval(stepTimer);
         alert(`Could not start checkout: ${e.message}. Please try again.`);
         btn.disabled = false;
+        btn.style.transform = '';
+        btn.style.pointerEvents = '';
         btn.textContent = original;
       }
     }
